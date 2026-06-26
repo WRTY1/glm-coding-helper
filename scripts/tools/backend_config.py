@@ -74,6 +74,18 @@ def _venv_python(name: str) -> Path:
     return ROOT / name / "bin" / "python"
 
 
+
+def _prepend_gpu_dll_dirs(env: dict[str, str]) -> None:
+    if os.name != "nt":
+        return
+    site_packages = _venv_python(".venv_paddle_gpu").parents[1] / "Lib" / "site-packages"
+    nvidia_dir = site_packages / "nvidia"
+    if not nvidia_dir.exists():
+        return
+    dll_dirs = [path for path in nvidia_dir.glob("*\\bin") if path.exists()]
+    if dll_dirs:
+        env["PATH"] = os.pathsep.join(str(path) for path in dll_dirs) + os.pathsep + env.get("PATH", "")
+
 def _gpu_probe_env() -> dict[str, str]:
     env = os.environ.copy()
     paddle_home = ROOT / ".paddle_home_gpu"
@@ -85,6 +97,7 @@ def _gpu_probe_env() -> dict[str, str]:
     env.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
     env.setdefault("PYTHONUTF8", "1")
     env.setdefault("PYTHONIOENCODING", "utf-8")
+    _prepend_gpu_dll_dirs(env)
     return env
 
 
@@ -257,6 +270,7 @@ def apply_backend_config(config: BackendConfig) -> None:
     os.environ["CNCAPTCHA_GPU_OCR_CONSTRAINED"] = constrained
     os.environ.setdefault("PYTHONUTF8", "1")
     os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+    _prepend_gpu_dll_dirs(os.environ)
 
 
 def add_backend_args(parser: argparse.ArgumentParser) -> None:

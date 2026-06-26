@@ -2,6 +2,8 @@ pillow==12.2.0
 numpy==2.3.5
 opencv-contrib-python==4.10.0.84
 scipy
+torch==2.7.1
+torchvision==0.22.1
 ultralytics
 paddlepaddle-gpu==2.6.2
 paddleocr>=3.7.0

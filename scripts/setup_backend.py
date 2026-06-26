@@ -22,9 +22,9 @@ def venv_python(venv: Path) -> Path:
     return venv / "bin" / "python"
 
 
-def run(cmd: list[str], *, cwd: Path = ROOT) -> None:
+def run(cmd: list[str], *, cwd: Path = ROOT, env: dict[str, str] | None = None) -> None:
     print("+ " + " ".join(cmd), flush=True)
-    subprocess.run(cmd, cwd=str(cwd), check=True)
+    subprocess.run(cmd, cwd=str(cwd), env=env, check=True)
 
 
 def uv_executable() -> str:
@@ -37,6 +37,16 @@ def uv_executable() -> str:
     os.environ.setdefault("UV_CACHE_DIR", str(ROOT / ".uv-cache"))
     os.environ.setdefault("UV_PYTHON_INSTALL_DIR", str(ROOT / ".uv-python"))
     return uv
+
+
+def gpu_runtime_env(py: Path) -> dict[str, str]:
+    env = os.environ.copy()
+    if os.name == "nt":
+        site_packages = py.parents[1] / "Lib" / "site-packages"
+        dll_dirs = [path for path in (site_packages / "nvidia").glob("*\\bin") if path.exists()]
+        if dll_dirs:
+            env["PATH"] = os.pathsep.join(str(path) for path in dll_dirs) + os.pathsep + env.get("PATH", "")
+    return env
 
 def has_nvidia_gpu() -> bool:
     nvidia_smi = shutil.which("nvidia-smi")
@@ -88,7 +98,8 @@ def smoke_test(py: Path, mode: str) -> None:
             "print('cuda_compiled=', paddle.is_compiled_with_cuda()); "
             "print('cuda_count=', paddle.device.cuda.device_count() if paddle.is_compiled_with_cuda() else 0)"
         )
-        run([str(py), "-c", gpu_code])
+        env = gpu_runtime_env(py)
+        run([str(py), "-c", gpu_code], env=env)
         gpu_ocr_code = (
             "import os; "
             f"os.environ['HOME'] = {str(ROOT / '.paddle_home_gpu')!r}; "
@@ -102,7 +113,7 @@ def smoke_test(py: Path, mode: str) -> None:
             "close() if callable(close) else None; "
             "print('gpu ocr ok')"
         )
-        run([str(py), "-c", gpu_ocr_code])
+        run([str(py), "-c", gpu_ocr_code], env=env)
 
 
 def check_assets() -> None:

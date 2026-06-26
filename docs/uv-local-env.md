@@ -21,6 +21,8 @@ powershell -ExecutionPolicy Bypass -File scripts\start_backend.ps1 -Mode gpu
 
 如果使用 `one-click-start.cmd` 的 `auto` 模式，它仍会保持原行为：优先 GPU，必要时安装 CPU 兜底环境。想保持下载量最小，就用上面的 GPU 专用安装和启动命令。
 
+为控制下载体积，默认 GPU 环境固定为 Paddle OCR 使用 GPU，Ultralytics/YOLO 使用稳定的 CPU 版 `torch`。如果要让 YOLO 也走 GPU，需要额外安装 PyTorch CUDA wheel，Windows 下单个 wheel 约 2.8GB，不属于最小环境。
+
 ## 镜像源
 
 uv 兼容原来的 `--pip-arg` 参数。例如：
