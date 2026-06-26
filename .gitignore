@@ -12,6 +12,8 @@ __pycache__/
 .venv_*/
 .venv_paddle/
 .venv_paddle_gpu/
+.uv-cache/
+.uv-python/
 
 # Paddle / model caches
 .paddle_home/

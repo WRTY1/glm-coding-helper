@@ -27,6 +27,17 @@ def run(cmd: list[str], *, cwd: Path = ROOT) -> None:
     subprocess.run(cmd, cwd=str(cwd), check=True)
 
 
+def uv_executable() -> str:
+    uv = shutil.which("uv")
+    if not uv:
+        raise RuntimeError(
+            "uv is required to create the local backend environment. "
+            "Install it from https://docs.astral.sh/uv/ and rerun this script."
+        )
+    os.environ.setdefault("UV_CACHE_DIR", str(ROOT / ".uv-cache"))
+    os.environ.setdefault("UV_PYTHON_INSTALL_DIR", str(ROOT / ".uv-python"))
+    return uv
+
 def has_nvidia_gpu() -> bool:
     nvidia_smi = shutil.which("nvidia-smi")
     if not nvidia_smi:
@@ -50,14 +61,14 @@ def create_venv(venv: Path, recreate: bool) -> Path:
         print(f"Removing existing environment: {venv}", flush=True)
         shutil.rmtree(venv)
     if not venv.exists():
-        run([sys.executable, "-m", "venv", str(venv)])
+        run([uv_executable(), "venv", "--python", sys.executable, str(venv)])
     return venv_python(venv)
 
 
 def install_requirements(py: Path, req: Path, extra_pip_args: list[str]) -> None:
     if not req.exists():
         raise FileNotFoundError(req)
-    run([str(py), "-m", "pip", "install", "-r", str(req), *extra_pip_args])
+    run([uv_executable(), "pip", "install", "--python", str(py), "-r", str(req), *extra_pip_args])
 
 
 def smoke_test(py: Path, mode: str) -> None:
@@ -134,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n=== Setting up {mode.upper()} backend environment ===", flush=True)
         py = create_venv(venv, args.recreate)
         if not args.skip_install:
-            run([str(py), "-m", "pip", "install", "--upgrade", "pip", "setuptools", "wheel", *args.pip_arg])
+            run([uv_executable(), "pip", "install", "--python", str(py), "--upgrade", "pip", "setuptools", "wheel", *args.pip_arg])
             install_requirements(py, req, args.pip_arg)
         if not args.no_smoke_test:
             smoke_test(py, mode)
